@@ -176,7 +176,9 @@ test("customer coins, partner vouchers, owner reports, filter-matched ads and mo
     .last()
     .click();
   await expect(page).toHaveURL(/\/planning/);
-  await page.getByRole("button", { name: "Your journal", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Your insights", exact: true })
+    .click();
   await expect(
     page.getByRole("heading", { name: "Your year, in places." }),
   ).toBeVisible();

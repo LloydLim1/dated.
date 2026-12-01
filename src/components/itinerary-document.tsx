@@ -6,6 +6,7 @@ import {
   type ItineraryDocument,
 } from "@/lib/itinerary";
 import { money } from "@/lib/types";
+import DatedLogo from "./dated-logo";
 export function ItinerarySheet({
   document: doc,
   standalone = false,
@@ -29,9 +30,7 @@ export function ItinerarySheet({
       aria-label="Itinerary preview"
     >
       <header>
-        <span className="itinerary-wordmark">
-          dated<span>.</span>
-        </span>
+        <DatedLogo />
         <span>A DAY TO KEEP</span>
       </header>
       <div className="itinerary-sheet-heading">

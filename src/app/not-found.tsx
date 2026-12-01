@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { Compass, Leaf } from "lucide-react";
+import { Compass } from "lucide-react";
+import DatedLogo from "@/components/dated-logo";
 
 export default function NotFound() {
   return (
     <main className="recovery-page">
-      <Link href="/" className="brand">
-        <Leaf size={26} />
-        dated.
+      <Link href="/" className="brand" aria-label="Dated home">
+        <DatedLogo />
       </Link>
       <span className="recovery-code">404 · A little detour</span>
       <h1>This place isn’t on the map.</h1>

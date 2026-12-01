@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { publicItinerary } from "@/server/itineraries";
+import DatedLogo from "@/components/dated-logo";
 import {
   ItinerarySheet,
   ItineraryExports,
@@ -21,7 +22,7 @@ export default async function SharedItinerary({
   return (
     <main className="shared-itinerary">
       <nav className="no-print">
-        <Link href="/">dated.</Link>
+        <Link href="/" aria-label="Dated home"><DatedLogo /></Link>
         <span>A plan shared with you</span>
       </nav>
       {doc ? (

@@ -50,12 +50,17 @@ import {
   Wallet,
   Store,
   MoreHorizontal,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Link2,
 } from "lucide-react";
 import Modal from "./modal";
 import PlaceCover from "./place-cover";
 import PlaceLogo from "./place-logo";
+import DatedLogo from "./dated-logo";
 import StreetViewAction from "./street-view-action";
 import PlanningStudio from "./planning-studio";
+import HeroCarousel from "./hero-carousel";
 import {
   WalletWorkspace,
   BusinessWorkspace,
@@ -65,7 +70,7 @@ import {
 import PlaceSelect from "./place-select";
 import { PhotoCard, PhotoComposer, PhotoGrid } from "./photo-posts";
 import { philippineDate } from "@/lib/philippine-date.mjs";
-import { matchesDiscovery } from "@/lib/discovery-filters.mjs";
+import { canonicalCity, matchesDiscovery } from "@/lib/discovery-filters.mjs";
 import {
   AdvancedFilterFields,
   SponsoredPlaces,
@@ -242,6 +247,19 @@ export default function DatedApp({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [view, setView] = useState(initialView);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [shellReady, setShellReady] = useState(false);
+  useEffect(() => {
+    if (localStorage.getItem("dated-sidebar") === "collapsed")
+      setSidebarCollapsed(true);
+    const frame = requestAnimationFrame(() => setShellReady(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  const toggleSidebar = () =>
+    setSidebarCollapsed((current) => {
+      localStorage.setItem("dated-sidebar", current ? "open" : "collapsed");
+      return !current;
+    });
   const [authMode, setAuthMode] = useState<"signup" | "login">("signup");
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All places");
@@ -658,6 +676,29 @@ export default function DatedApp({
     selected?.shareToken && typeof location !== "undefined"
       ? `${location.origin}/collection/${selected.shareToken}`
       : "";
+  const copySearchLink = async () => {
+    const params = new URLSearchParams({
+      search: "1",
+      q: query,
+      category,
+      city: city === "Near me" ? "Metro Manila" : city,
+      budget: String(budget),
+      occasion,
+      ...Object.fromEntries(
+        Object.entries(extraFilters).map(([k, v]) => [k, String(v)]),
+      ),
+    });
+    const url = `${location.origin}/${view}?${params}`;
+    history.replaceState(null, "", `/${view}?${params}`);
+    try {
+      await navigator.clipboard.writeText(url);
+      setToast("Search link copied. Your device location is not included.");
+    } catch {
+      setToast(
+        "Your search is saved in the address bar. Copy its link to share.",
+      );
+    }
+  };
   const save = (p: Place) => {
     const next: ModalState = { type: "save", place: p };
     if (requireAccount(next)) setModal(next);
@@ -709,140 +750,130 @@ export default function DatedApp({
     ],
   };
   return (
-    <div className={"app-shell" + (view === "map" ? " map-shell" : "")}>
+    <div
+      className={
+        "app-shell" +
+        (view === "map" ? " map-shell" : "") +
+        (sidebarCollapsed ? " sidebar-collapsed" : "") +
+        (shellReady ? " shell-ready" : "")
+      }
+    >
       <a className="skip-link" href="#main">
         Skip to content
       </a>
       <aside className="sidebar">
-        <Link
-          className="brand"
-          href="/app"
-          onClick={(e) => {
-            e.preventDefault();
-            go("home");
-          }}
-        >
-          <span className="brand-mark">
-            <Leaf size={21} />
-          </span>
-          dated<span className="brand-dot">.</span>
-        </Link>
-        <nav aria-label="Main navigation">
-          {nav.map((n) => (
-            <button
-              key={n.id}
-              className={"nav-item " + (view === n.id ? "active" : "")}
-              onClick={() => go(n.id)}
-              aria-current={view === n.id ? "page" : undefined}
-            >
-              <n.icon size={20} />
-              {n.name}
-              {n.id === "saved" && savedIds.size > 0 && (
-                <span className="nav-count">{savedIds.size}</span>
-              )}
-            </button>
-          ))}
-          <button
-            className={"nav-item " + (view === "map" ? "active" : "")}
-            onClick={() => go("map")}
+        <div className="sidebar-head">
+          <Link
+            className="brand"
+            href="/app"
+            aria-label="Dated app home"
+            onClick={(e) => {
+              e.preventDefault();
+              go("home");
+            }}
           >
-            <MapIcon size={20} />
-            Map discovery
-          </button>
-        </nav>
-        <div className="sidebar-label">A LITTLE MORE YOU</div>
-        <button
-          className={"nav-item " + (view === "planning" ? "active" : "")}
-          onClick={() => go("planning")}
-        >
-          <Sparkles size={20} />
-          Planning studio
-        </button>
-        <button
-          className={"nav-item " + (view === "wallet" ? "active" : "")}
-          onClick={() => go("wallet")}
-        >
-          <Wallet size={20} />
-          Coins & vouchers
-        </button>
-        <button
-          className={"nav-item " + (view === "business" ? "active" : "")}
-          onClick={() => go("business")}
-        >
-          <Store size={20} />
-          For locations
-        </button>
-        {data.me?.role === "admin" && (
-          <button
-            className={"nav-item " + (view === "operations" ? "active" : "")}
-            onClick={() => go("operations")}
-          >
-            <ShieldCheck size={20} />
-            Operations
-          </button>
-        )}
-        <button
-          className={"nav-item " + (view === "profile" ? "active" : "")}
-          onClick={() =>
-            data.me ? go("profile") : requireAccount(undefined, "profile")
-          }
-        >
-          <BookOpen size={20} />
-          My journal
-        </button>
-        <button
-          className="nav-item"
-          onClick={() => setModal({ type: "privacy" })}
-        >
-          <ShieldCheck size={20} />
-          Dated trust
-        </button>
-        <div className="sidebar-bottom">
-          <div className="outing-nudge">
-            <div className="nudge-art">
-              <CalendarDays size={25} />
-              <Leaf size={26} />
-            </div>
-            <h3>Make a day of it.</h3>
-            <p>A coffee, a little culture, and your favorite company.</p>
-            <button onClick={() => writeOuting()}>
-              Plan an outing <Plus size={15} />
-            </button>
-          </div>
-          <button
-            className="profile-shortcut"
-            onClick={() =>
-              data.me ? go("profile") : requireAccount(undefined, "profile")
-            }
-          >
-            {data.me ? (
-              <Avatar user={data.me} />
-            ) : (
-              <span className="avatar guest">
-                <Users size={19} />
-              </span>
-            )}
-            <span>
-              <strong>{data.me?.name || "Your story starts here"}</strong>
-              <small>
-                {data.me ? "@" + data.me.username : "Join the Dated community"}
-              </small>
+            <span className="brand-full">
+              <DatedLogo />
             </span>
-            <ChevronRight size={15} />
+            <span className="brand-mark">
+              <DatedLogo markOnly />
+            </span>
+          </Link>
+          <button
+            className="sidebar-toggle"
+            onClick={() => toggleSidebar()}
+            aria-label={
+              sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"
+            }
+            aria-expanded={!sidebarCollapsed}
+            title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          >
+            {sidebarCollapsed ? (
+              <PanelLeftOpen size={18} />
+            ) : (
+              <PanelLeftClose size={18} />
+            )}
           </button>
         </div>
+        <nav aria-label="Main navigation">
+          {[...nav, { id: "map", name: "Map discovery", icon: MapIcon }].map(
+            (n) => (
+              <button
+                key={n.id}
+                className={"nav-item " + (view === n.id ? "active" : "")}
+                onClick={() => go(n.id)}
+                aria-current={view === n.id ? "page" : undefined}
+                title={sidebarCollapsed ? n.name : undefined}
+              >
+                <n.icon size={19} />
+                <span className="nav-label">{n.name}</span>
+                {n.id === "saved" && savedIds.size > 0 && (
+                  <span className="nav-count">{savedIds.size}</span>
+                )}
+              </button>
+            ),
+          )}
+        </nav>
+        <div className="sidebar-label">
+          <span>A little more you</span>
+        </div>
+        {[
+          { id: "planning", name: "Planning studio", icon: Sparkles },
+          { id: "wallet", name: "Coins & vouchers", icon: Wallet },
+          { id: "business", name: "For locations", icon: Store },
+          ...(data.me?.role === "admin"
+            ? [{ id: "operations", name: "Operations", icon: ShieldCheck }]
+            : []),
+          { id: "profile", name: "My journal", icon: BookOpen },
+          { id: "privacy", name: "Dated trust", icon: ShieldCheck },
+        ].map((n) => (
+          <button
+            key={n.id}
+            className={"nav-item " + (view === n.id ? "active" : "")}
+            aria-current={view === n.id ? "page" : undefined}
+            title={sidebarCollapsed ? n.name : undefined}
+            onClick={() =>
+              n.id === "privacy"
+                ? setModal({ type: "privacy" })
+                : n.id === "profile" && !data.me
+                  ? requireAccount(undefined, "profile")
+                  : go(n.id)
+            }
+          >
+            <n.icon size={19} />
+            <span className="nav-label">{n.name}</span>
+          </button>
+        ))}
+        {data.me && (
+          <div className="sidebar-bottom">
+            <button
+              className="profile-shortcut"
+              onClick={() => go("profile")}
+              aria-label={"Open your journal, " + data.me.name}
+              title={sidebarCollapsed ? data.me.name : undefined}
+            >
+              <Avatar user={data.me} />
+              <span className="nav-label">
+                <strong>{data.me.name}</strong>
+                <small>{"@" + data.me.username}</small>
+              </span>
+              <ChevronRight size={15} />
+            </button>
+          </div>
+        )}
       </aside>
       <div className="main-shell">
         <header className="topbar">
           <Link
             className="brand mobile-brand"
             href="/app"
+            aria-label="Dated app home"
             onClick={(e) => {
               e.preventDefault();
               go("home");
             }}
           >
-            dated<span className="brand-dot">.</span>
+            <DatedLogo />
           </Link>
           <div className="global-search">
             <Search size={19} />
@@ -866,48 +897,49 @@ export default function DatedApp({
               </button>
             )}
           </div>
-          <button
-            className="location-control"
-            onClick={() => setModal({ type: "location" })}
-          >
-            <MapPin size={17} />
-            <span>{city}</span>
-            <ChevronDown size={14} />
-          </button>
-          <span className="top-divider" />
-          <button
-            className="icon-button notifications-button"
-            disabled={loading || pending}
-            onClick={() =>
-              data.me
-                ? setModal({ type: "notifications" })
-                : requireAccount({ type: "notifications" })
-            }
-            aria-label={
-              "Notifications" +
-              (data.unread ? ", " + data.unread + " pending" : "")
-            }
-          >
-            <Bell size={20} />
-            {data.unread > 0 && <span className="notification-dot" />}
-          </button>
-          {data.me ? (
+          <div className="topbar-actions">
             <button
-              className="avatar-button"
-              onClick={() => go("profile")}
-              aria-label="Open your profile"
+              className="location-control"
+              onClick={() => setModal({ type: "location" })}
             >
-              <Avatar user={data.me} />
+              <MapPin size={17} />
+              <span>{city}</span>
+              <ChevronDown size={14} />
             </button>
-          ) : (
             <button
-              className="button join-button"
-              disabled={loading}
-              onClick={() => setModal({ type: "auth" })}
+              className="icon-button notifications-button"
+              disabled={loading || pending}
+              onClick={() =>
+                data.me
+                  ? setModal({ type: "notifications" })
+                  : requireAccount({ type: "notifications" })
+              }
+              aria-label={
+                "Notifications" +
+                (data.unread ? ", " + data.unread + " pending" : "")
+              }
             >
-              Join Dated
+              <Bell size={20} />
+              {data.unread > 0 && <span className="notification-dot" />}
             </button>
-          )}
+            {data.me ? (
+              <button
+                className="avatar-button"
+                onClick={() => go("profile")}
+                aria-label="Open your profile"
+              >
+                <Avatar user={data.me} />
+              </button>
+            ) : (
+              <button
+                className="button join-button"
+                disabled={loading}
+                onClick={() => setModal({ type: "auth" })}
+              >
+                Join Dated
+              </button>
+            )}
+          </div>
         </header>
         <main
           id="main"
@@ -925,59 +957,11 @@ export default function DatedApp({
           ) : (
             <>
               {view === "home" ? (
-                <>
-                  <div className="welcome-line">
-                    <span>
-                      {data.me
-                        ? "A little inspiration for you, " +
-                          data.me.name.split(" ")[0] +
-                          "."
-                        : "Good places. Better company."}
-                    </span>
-                    <span className="welcome-right">
-                      <Leaf size={15} /> Take the scenic route.
-                    </span>
-                  </div>
-                  <section className="discovery-hero">
-                    <div className="hero-copy">
-                      <h1>
-                        Go somewhere.
-                        <br />
-                        Feel something.
-                      </h1>
-                      <p>
-                        Find places worth your time.
-                        <br />
-                        Make memories worth keeping.
-                      </p>
-                      <button
-                        className="button hero-button"
-                        onClick={() => go("explore")}
-                      >
-                        <Compass size={18} />
-                        Find your next place
-                      </button>
-                      <div className="hero-footnote">
-                        <span className="tiny-stars">✦</span>A little discovery
-                        goes a long way.
-                      </div>
-                    </div>
-                    <div className="hero-photo">
-                      <img
-                        src="/images/hero.jpg"
-                        alt="Two iced coffees and a croissant at a sunlit garden café"
-                        fetchPriority="high"
-                      />
-                      <div className="photo-note">
-                        <p>
-                          Small plans.
-                          <br />
-                          <em>Lovely possibilities.</em>
-                        </p>
-                      </div>
-                    </div>
-                  </section>
-                </>
+                <HeroCarousel
+                  places={data.places}
+                  onExplore={() => go("explore")}
+                  onOpen={openPlace}
+                />
               ) : (
                 <div className="page-heading">
                   <div>
@@ -1051,23 +1035,35 @@ export default function DatedApp({
                             Explore all places <ChevronRight size={16} />
                           </button>
                         ) : (
-                          <div className="view-toggle">
-                            <button
-                              className={view === "map" ? "" : "selected"}
-                              aria-label="Grid view"
-                              aria-pressed={view !== "map"}
-                              onClick={() => go("explore")}
-                            >
-                              <Grid2X2 size={18} />
-                            </button>
-                            <button
-                              className={view === "map" ? "selected" : ""}
-                              aria-label="Map view"
-                              aria-pressed={view === "map"}
-                              onClick={() => go("map")}
-                            >
-                              <MapIcon size={18} />
-                            </button>
+                          <div className="heading-actions">
+                            {view === "explore" && (
+                              <button
+                                className="icon-button share-search"
+                                aria-label="Copy search link"
+                                title="Copy search link"
+                                onClick={copySearchLink}
+                              >
+                                <Link2 size={18} />
+                              </button>
+                            )}
+                            <div className="view-toggle">
+                              <button
+                                className={view === "map" ? "" : "selected"}
+                                aria-label="Grid view"
+                                aria-pressed={view !== "map"}
+                                onClick={() => go("explore")}
+                              >
+                                <Grid2X2 size={18} />
+                              </button>
+                              <button
+                                className={view === "map" ? "selected" : ""}
+                                aria-label="Map view"
+                                aria-pressed={view === "map"}
+                                onClick={() => go("map")}
+                              >
+                                <MapIcon size={18} />
+                              </button>
+                            </div>
                           </div>
                         )}
                       </div>
@@ -1114,45 +1110,6 @@ export default function DatedApp({
                           )}
                         </button>
                       </div>
-                      {(view === "explore" || view === "map") && (
-                        <button
-                          className="text-button"
-                          onClick={async () => {
-                            const params = new URLSearchParams({
-                              search: "1",
-                              q: query,
-                              category,
-                              city: city === "Near me" ? "Metro Manila" : city,
-                              budget: String(budget),
-                              occasion,
-                              ...Object.fromEntries(
-                                Object.entries(extraFilters).map(([k, v]) => [
-                                  k,
-                                  String(v),
-                                ]),
-                              ),
-                            });
-                            const url = `${location.origin}/${view}?${params}`;
-                            history.replaceState(
-                              null,
-                              "",
-                              `/${view}?${params}`,
-                            );
-                            try {
-                              await navigator.clipboard.writeText(url);
-                              setToast(
-                                "Search link copied. Your device location is not included.",
-                              );
-                            } catch {
-                              setToast(
-                                "Your search is saved in the address bar. Copy its link to share.",
-                              );
-                            }
-                          }}
-                        >
-                          <Share2 size={14} /> Copy search link
-                        </button>
-                      )}
                       {hasFilters && (
                         <div
                           className="active-filters"
@@ -1285,6 +1242,7 @@ export default function DatedApp({
                           onQuery={setQuery}
                           onFilters={() => setModal({ type: "filters" })}
                           onGrid={() => go("explore")}
+                          onShare={copySearchLink}
                           onSave={save}
                           savedIds={savedIds}
                           catalogCount={data.catalog?.count}
@@ -2296,23 +2254,18 @@ export default function DatedApp({
                 </>
               )}
               <footer className="footer">
-                <span className="footer-wordmark">dated.</span>
                 <p>
                   Places come from OpenStreetMap and Philippine Museums. Sample
                   places and stories are labeled. Journal photos are shared by
                   visitors.
                 </p>
                 <div>
-                  <button onClick={() => go("planning")}>
-                    Planning studio
-                  </button>
                   <button onClick={() => setModal({ type: "privacy" })}>
                     Privacy & trust
                   </button>
                   <button onClick={() => setModal({ type: "terms" })}>
                     Terms
                   </button>
-                  <span>Made for little discoveries.</span>
                 </div>
               </footer>
             </>
@@ -2614,7 +2567,7 @@ export default function DatedApp({
                 ...Array.from(
                   new Set(
                     data.places
-                      .map((p) => p.city)
+                      .map((p) => canonicalCity(p.city))
                       .filter((c) => c !== "Nearby" && c !== "Metro Manila"),
                   ),
                 ).sort(),
@@ -2630,7 +2583,7 @@ export default function DatedApp({
                 >
                   <MapPin size={17} />
                   {c}
-                  {city === c && <Check size={17} />}
+                  {city === c && <Check className="city-check" size={17} />}
                 </button>
               ))}
             </div>
@@ -3898,17 +3851,6 @@ function AuthForm({
   const [showPassword, setShowPassword] = useState(false);
   return (
     <>
-      <div className="auth-welcome">
-        <span className="auth-icon">
-          <Leaf size={25} />
-        </span>
-        <h3>
-          Find your places.
-          <br />
-          Keep your moments.
-        </h3>
-        <p>Start a free account for the local Dated pilot.</p>
-      </div>
       <div className="auth-tabs">
         {["signup", "login"].map((m) => (
           <button

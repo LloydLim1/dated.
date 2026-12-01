@@ -5,7 +5,7 @@
   padding: 11px 12px;
   background: #fbfcf8;
   color: #284c3a;
-  font: 13px var(--sans);
+  font: 13px var(--body-font);
   max-width: 100%;
 }
 .workspace label textarea {
@@ -84,7 +84,7 @@ html {
   color: var(--forest);
   border-radius: 9px;
   text-align: left;
-  font: 500 13px var(--sans);
+  font: 500 13px var(--body-font);
 }
 .planning-tool-nav button span {
   flex: 1;
@@ -101,7 +101,7 @@ html {
   border-bottom: 1px solid #dce4da;
 }
 .planning-tool-body h3 {
-  font: 22px/1.3 var(--serif);
+  font: 22px/1.3 var(--display-font);
   color: var(--forest);
 }
 .planning-tool-body p {
@@ -145,7 +145,7 @@ html {
   border-bottom: 1px solid #dce4da;
 }
 .suggested-stop > span {
-  font: 27px var(--serif);
+  font: 27px var(--display-font);
   color: #839575;
 }
 .suggested-stop > div {
@@ -153,7 +153,7 @@ html {
 }
 .suggested-stop h4 {
   margin: 7px 0;
-  font: 20px var(--serif);
+  font: 20px var(--display-font);
   color: var(--forest);
 }
 .suggested-stop small {
@@ -242,7 +242,7 @@ html {
   margin-top: 10px;
 }
 .advanced-filter-fields legend {
-  font: 20px var(--serif);
+  font: 20px var(--display-font);
   color: var(--forest);
   padding-right: 12px;
 }
@@ -270,7 +270,7 @@ html {
   flex: 1;
 }
 .sponsored-place h3 {
-  font: 23px/1.2 var(--serif);
+  font: 23px/1.2 var(--display-font);
   color: var(--forest);
   margin: 8px 0;
 }
@@ -392,7 +392,7 @@ html {
   min-width: 0;
 }
 .workspace h2 {
-  font: clamp(26px, 3vw, 38px)/1.16 var(--serif);
+  font: clamp(26px, 3vw, 38px)/1.16 var(--display-font);
   color: var(--forest);
   letter-spacing: -0.8px;
   margin: 0 0 16px;
@@ -403,7 +403,7 @@ html {
   color: #6d8169;
 }
 .workspace h3 {
-  font: 600 16px/1.45 var(--sans);
+  font: 600 16px/1.45 var(--body-font);
   letter-spacing: -0.2px;
   margin: 0 0 9px;
 }
@@ -461,7 +461,7 @@ html {
   color: var(--workspace-muted);
   padding: 14px 0;
   white-space: nowrap;
-  font: 500 13px var(--sans);
+  font: 500 13px var(--body-font);
   min-height: 46px;
 }
 .workspace-tabs button.selected {
@@ -540,7 +540,7 @@ html {
 }
 .workspace-empty h3 {
   margin: 6px 0 0;
-  font: 27px/1.2 var(--serif);
+  font: 27px/1.2 var(--display-font);
 }
 .workspace-empty p {
   color: var(--workspace-muted);
@@ -698,12 +698,12 @@ html {
   display: flex;
   align-items: baseline;
   gap: 14px;
-  font: 70px/1.3 var(--serif);
+  font: 70px/1.3 var(--display-font);
   font-variant-numeric: tabular-nums;
   margin: 24px 0 15px;
 }
 .wallet-balance > strong small {
-  font: 12px var(--sans);
+  font: 12px var(--body-font);
   color: #d3e0d1;
 }
 .wallet-balance-bottom {
@@ -757,7 +757,7 @@ html {
   padding: 20px;
 }
 .voucher-copy h3 {
-  font: 24px/1.2 var(--serif);
+  font: 24px/1.2 var(--display-font);
   margin: 10px 0;
 }
 .voucher-copy p {
@@ -824,7 +824,7 @@ html {
   color: var(--forest);
 }
 .voucher-ticket h2 {
-  font: 32px var(--serif);
+  font: 32px var(--display-font);
   color: var(--forest);
 }
 .voucher-ticket p {
@@ -965,7 +965,7 @@ html {
   display: block;
 }
 .business-facts strong {
-  font: 36px var(--serif);
+  font: 36px var(--display-font);
   color: var(--forest);
   font-variant-numeric: tabular-nums;
 }
@@ -981,12 +981,12 @@ html {
 }
 .subscription-plan > strong {
   display: block;
-  font: 36px var(--serif);
+  font: 36px var(--display-font);
   color: var(--forest);
   margin: 20px 0;
 }
 .subscription-plan > strong small {
-  font: 12px var(--sans);
+  font: 12px var(--body-font);
 }
 .subscription-plan h2 {
   margin-top: 24px;
@@ -1041,7 +1041,7 @@ html {
   display: block;
 }
 .report-metrics strong {
-  font: 35px var(--serif);
+  font: 35px var(--display-font);
   color: var(--forest);
   font-variant-numeric: tabular-nums;
 }
@@ -1179,7 +1179,7 @@ html {
   border-bottom: 1px solid #e3e8df;
   background: transparent;
   color: var(--forest);
-  font: 500 14px var(--sans);
+  font: 500 14px var(--body-font);
   text-align: left;
 }
 .workspace-menu button span {
@@ -1196,7 +1196,7 @@ html {
   background: transparent;
   border-radius: 5px;
   padding: 8px 10px;
-  font: 11px var(--sans);
+  font: 11px var(--body-font);
   color: #566b5c;
 }
 .rating-na.selected {
@@ -1404,7 +1404,7 @@ html {
   border-bottom: 1px solid #dce1d8;
 }
 .shared-collection nav a {
-  font-family: var(--font-serif, serif);
+  font-family: var(--display-font);
   font-size: 34px;
   color: #345544;
 }

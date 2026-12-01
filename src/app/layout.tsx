@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   description:
     "Find your next favorite place. Save little discoveries, plan outings, and share thoughtful experiences around Metro Manila.",
   manifest: "/manifest.webmanifest",
-  icons: { icon: "/icon.svg", apple: "/icon-192.png" },
+  icons: { icon: "/icon.svg?v=3", apple: "/icon-192.png?v=3" },
   appleWebApp: { capable: true, statusBarStyle: "default", title: "Dated" },
 };
 export const viewport: Viewport = {

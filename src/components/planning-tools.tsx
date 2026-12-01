@@ -111,7 +111,7 @@ export default function PlanningTools({
         {[
           { name: "Build a day", icon: Route },
           { name: "Plan together", icon: Users },
-          { name: "Your journal", icon: CalendarDays },
+          { name: "Your insights", icon: CalendarDays },
         ].map((item) => (
           <button
             key={item.name}
