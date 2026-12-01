@@ -1,3 +1,13 @@
+// OpenStreetMap mixes "Makati" and "Makati City"; treat them as one city.
+export function canonicalCity(city) {
+  const name = String(city || "")
+    .trim()
+    .replace(/^city of\s+/i, "");
+  return /^quezon city$/i.test(name)
+    ? "Quezon City"
+    : name.replace(/\s+city$/i, "");
+}
+
 export function matchesDiscovery(place, filters = {}) {
   const category = filters.category || "All places";
   const city = filters.city || "Metro Manila";
@@ -8,7 +18,11 @@ export function matchesDiscovery(place, filters = {}) {
   const group = Number(filters.groupSize || 1);
   const occasion = filters.occasion || "Any occasion";
   if (category !== "All places" && place.category !== category) return false;
-  if (city !== "Metro Manila" && city !== "Near me" && place.city !== city)
+  if (
+    city !== "Metro Manila" &&
+    city !== "Near me" &&
+    canonicalCity(place.city) !== canonicalCity(city)
+  )
     return false;
   if (
     query &&

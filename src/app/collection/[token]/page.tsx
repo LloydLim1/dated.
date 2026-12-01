@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { publicCollection } from "@/server/collection-sharing";
 import PlaceCover from "@/components/place-cover";
+import DatedLogo from "@/components/dated-logo";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "A collection of good places · DATED",
@@ -18,7 +19,7 @@ export default async function SharedCollection({
   return (
     <main className="shared-collection">
       <nav>
-        <Link href="/">dated.</Link>
+        <Link href="/" aria-label="Dated home"><DatedLogo /></Link>
         <span>A collection shared with you</span>
       </nav>
       <header>

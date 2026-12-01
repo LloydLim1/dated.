@@ -40,18 +40,17 @@ export default function PlanningStudio({
   const selected = own.find((o) => o.id === selection) || own[0];
   return (
     <section className="premium-page">
-      <PlanningTools outings={outings} places={places} me={me} onCreated={async id=>{await onRefresh();setSelection(id);}}/>
+      <PlanningTools
+        outings={outings}
+        places={places}
+        me={me}
+        onCreated={async (id) => {
+          await onRefresh();
+          setSelection(id);
+        }}
+      />
       <div className="premium-intro">
         <div>
-          <span className="premium-badge">
-            <Sparkles size={14} />
-            Planning tools · Included for everyone
-          </span>
-          <h2>
-            A good day.
-            <br />
-            <em>A beautiful plan.</em>
-          </h2>
           <p>
             Turn your outing into an itinerary your friends will want to keep.
             Make it yours, then send it their way.

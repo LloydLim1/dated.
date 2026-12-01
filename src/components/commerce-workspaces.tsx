@@ -754,12 +754,6 @@ export function BusinessWorkspace({
     return (
       <section className="workspace business-onboarding">
         <div className="workspace-onboarding-copy">
-          <Store size={35} />
-          <h2>
-            Know your place.
-            <br />
-            <em>Grow with your people.</em>
-          </h2>
           <p>
             Understand what visitors value. Find the details you can improve.
             Reach customers already looking for an experience like yours.

@@ -17,6 +17,7 @@ import {
   MapPin,
   Layers,
   Grid2X2,
+  Link2,
   SlidersHorizontal,
   LoaderCircle,
 } from "lucide-react";
@@ -61,6 +62,7 @@ export default function PlaceMap({
   onQuery,
   onFilters,
   onGrid,
+  onShare,
   onSave,
   savedIds,
   catalogCount,
@@ -75,6 +77,7 @@ export default function PlaceMap({
   onQuery: (q: string) => void;
   onFilters: () => void;
   onGrid: () => void;
+  onShare: () => void;
   onSave: (p: Place) => void;
   savedIds: Set<string>;
   catalogCount?: number;
@@ -443,7 +446,14 @@ export default function PlaceMap({
             <X size={18} />
           </button>
         )}
-        <button aria-label="Open grid view" onClick={onGrid}>
+        <button
+          aria-label="Copy search link"
+          title="Copy search link"
+          onClick={onShare}
+        >
+          <Link2 size={18} />
+        </button>
+        <button aria-label="Open grid view" title="Grid view" onClick={onGrid}>
           <Grid2X2 size={19} />
         </button>
       </div>

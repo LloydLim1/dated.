@@ -1,6 +1,6 @@
 # Asset provenance and direction
 
-The visual direction uses forest green, warm light, restrained gold, DM Serif Display for expressive headings, and DM Sans for interface text. Place photographs are illustrative and do not document the fictional sample venues.
+The visual direction uses forest green, warm light, Tanker for display headings, and Satoshi for body and interface text. Place photographs are illustrative and do not document the fictional sample venues.
 
 ## Generated editorial asset
 
@@ -20,7 +20,7 @@ Downloaded copies are stored in the project, so rendering does not depend on rem
 
 ## Fonts and icons
 
-Local font files in `public/fonts/` came from Google Fonts. The original CSS URLs are retained in `google-fonts-source.css`. Icons use Lucide React. The Dated wordmark, icon, and navigation compositions are authored for this project.
+The app self-hosts [Tanker](https://www.fontshare.com/fonts/tanker) and [Satoshi](https://www.fontshare.com/fonts/satoshi) WOFF2 files from Fontshare. Both families use the [ITF Free Font License](https://www.fontshare.com/licenses/itf-ffl). Interface icons use Lucide React. The Dated wordmark and mark in `public/brand/` are vector versions of the approved folded-map logo concept. The browser and install icons use the same mark.
 
 Taste Blocks and the named animation audit tools were unavailable in this session. Native React, semantic HTML, CSS, Lucide, and MapLibre supply the interface instead. No unverifiable component catalog names or registry sources are claimed.
 
