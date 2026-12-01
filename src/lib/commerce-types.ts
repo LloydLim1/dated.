@@ -161,6 +161,21 @@ export type Report = {
   }[];
   averageSpending: number | null;
   contextSuppressed: boolean;
+  /** Absent in snapshots made before visit context existed. */
+  visitContext?: {
+    minimum: number;
+    shared: number;
+    byTime: {
+      key: string;
+      name: string;
+      count: number;
+      average: number | null;
+      busy: number | null;
+      loud: number | null;
+    }[];
+    crowd: { key: string; name: string; count: number }[];
+    noise: { key: string; name: string; count: number }[];
+  };
   discovery: { views: number; saves: number; directions: number };
   advertising: { impressions: number; clicks: number; ctr: number | null };
   vouchers: {

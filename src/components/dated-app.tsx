@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
   Home,
+  Clock,
   Compass,
   Bookmark,
   CalendarDays,
@@ -66,6 +67,14 @@ import PlaceSelect from "./place-select";
 import { PhotoCard, PhotoComposer, PhotoGrid } from "./photo-posts";
 import { philippineDate } from "@/lib/philippine-date.mjs";
 import { matchesDiscovery } from "@/lib/discovery-filters.mjs";
+import {
+  VISIT_TIMES,
+  CROWD_LEVELS,
+  NOISE_LEVELS,
+  visitTimeLabel,
+  crowdLabel,
+  noiseLabel,
+} from "@/lib/visit-context.mjs";
 import {
   AdvancedFilterFields,
   SponsoredPlaces,
@@ -254,6 +263,7 @@ export default function DatedApp({
   const [modal, setModalState] = useState<ModalState | null>(null);
   const [place, setPlace] = useState<Place | null>(null);
   const [toast, setToast] = useState("");
+  const [toastAction, setToastAction] = useState<"" | "wallet">("");
   const [pending, setPending] = useState(false);
   const [feedTab, setFeedTab] = useState("Discover");
   const [journalTab, setJournalTab] = useState("All");
@@ -385,9 +395,15 @@ export default function DatedApp({
   }, [restoreDiscovery]);
   useEffect(() => {
     if (!toast) return;
-    const timer = setTimeout(() => setToast(""), 4200);
+    const timer = setTimeout(
+      () => {
+        setToast("");
+        setToastAction("");
+      },
+      toastAction ? 8000 : 4200,
+    );
     return () => clearTimeout(timer);
-  }, [toast]);
+  }, [toast, toastAction]);
   const go = (next: string) => {
     setView(next);
     setPlace(null);
@@ -471,6 +487,49 @@ export default function DatedApp({
     extraFilters.groupSize > 1 ||
     extraFilters.budgetBasis === "total" ||
     occasion !== "Any occasion";
+  // Keep the address bar in step with the active filters, so Back and
+  // refresh restore what the person chose instead of an older search.
+  useEffect(() => {
+    if (loading || (view !== "explore" && view !== "map")) return;
+    const url = new URL(location.href);
+    if (url.pathname !== "/" + view) return;
+    for (const key of [
+      "search",
+      "q",
+      "category",
+      "city",
+      "budget",
+      "occasion",
+      ...Object.keys(defaultExtraFilters),
+    ])
+      url.searchParams.delete(key);
+    if (hasFilters) {
+      url.searchParams.set("search", "1");
+      url.searchParams.set("q", query);
+      url.searchParams.set("category", category);
+      url.searchParams.set(
+        "city",
+        city === "Near me" ? "Metro Manila" : city,
+      );
+      url.searchParams.set("budget", String(budget));
+      url.searchParams.set("occasion", occasion);
+      for (const [key, value] of Object.entries(extraFilters))
+        url.searchParams.set(key, String(value));
+    }
+    const next = url.pathname + url.search;
+    if (next !== location.pathname + location.search)
+      history.replaceState(history.state, "", next);
+  }, [
+    loading,
+    view,
+    hasFilters,
+    query,
+    category,
+    city,
+    budget,
+    occasion,
+    extraFilters,
+  ]);
   const savedIds = new Set(data.collections.flatMap((c) => c.placeIds));
   const coverPhotos = useMemo(() => {
     const photos = new Map<string, string>();
@@ -1059,6 +1118,7 @@ export default function DatedApp({
                               onClick={() => go("explore")}
                             >
                               <Grid2X2 size={18} />
+                              <span>List</span>
                             </button>
                             <button
                               className={view === "map" ? "selected" : ""}
@@ -1067,6 +1127,7 @@ export default function DatedApp({
                               onClick={() => go("map")}
                             >
                               <MapIcon size={18} />
+                              <span>Map</span>
                             </button>
                           </div>
                         )}
@@ -2359,10 +2420,25 @@ export default function DatedApp({
         <div className="toast" role="status">
           <CheckCircle2 size={19} />
           {toast}
+          {toastAction === "wallet" && (
+            <button
+              className="text-button"
+              onClick={() => {
+                setToast("");
+                setToastAction("");
+                go("wallet");
+              }}
+            >
+              View coins
+            </button>
+          )}
           <button
             className="icon-button"
             aria-label="Dismiss message"
-            onClick={() => setToast("")}
+            onClick={() => {
+              setToast("");
+              setToastAction("");
+            }}
           >
             <X size={15} />
           </button>
@@ -2480,15 +2556,22 @@ export default function DatedApp({
               outingId={modal.outingId}
               initialDate={modal.visitDate}
               onSubmit={async (body) => {
+                const rewarded =
+                  !modal.review &&
+                  !!(body as { rewardOptIn?: boolean }).rewardOptIn;
                 if (
                   await action(
                     modal.review ? "reviews/" + modal.review.id : "reviews",
                     body,
-                    "Your experience has been saved.",
+                    rewarded
+                      ? "Your experience has been saved. Your coins are pending while we check the review."
+                      : "Your experience has been saved.",
                     modal.review ? "PATCH" : "POST",
                   )
-                )
+                ) {
                   setModal(null);
+                  if (rewarded) setToastAction("wallet");
+                }
               }}
               pending={pending}
             />
@@ -3073,6 +3156,27 @@ function FilterForm({
       }}
     >
       <p className="form-intro">Find a place that fits your day.</p>
+      <div className="chip-group" role="group" aria-label="Quick budgets">
+        {[
+          [300, "Student budget: under ₱300"],
+          [700, "Casual date: under ₱700"],
+          [1000, "Treat day: under ₱1,000"],
+        ].map(([amount, name]) => (
+          <button
+            type="button"
+            key={amount}
+            className={"chip " + (draftBudget === amount ? "selected" : "")}
+            aria-pressed={draftBudget === amount}
+            onClick={() => {
+              setDraftBudget(Number(amount));
+              setDraftExtra((value) => ({ ...value, budgetBasis: "person" }));
+            }}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+      <p className="form-help">Quick budgets are per person.</p>
       <label>
         Maximum budget
         <select
@@ -3080,6 +3184,7 @@ function FilterForm({
           onChange={(e) => setDraftBudget(Number(e.target.value))}
         >
           <option value={0}>Any budget</option>
+          <option value={300}>Up to ₱300</option>
           <option value={400}>Up to ₱400</option>
           <option value={700}>Up to ₱700</option>
           <option value={1000}>Up to ₱1,000</option>
@@ -3229,6 +3334,19 @@ function PlaceCard({
     </article>
   );
 }
+function ReviewContext({ review: r }: { review: Review }) {
+  const parts = [
+    visitTimeLabel(r.visitTime),
+    crowdLabel(r.crowdLevel),
+    noiseLabel(r.noiseLevel),
+  ].filter(Boolean);
+  if (!parts.length) return null;
+  return (
+    <p className="review-context">
+      <Clock size={13} aria-hidden /> {parts.join(" · ")}
+    </p>
+  );
+}
 function ReviewCard({
   review: r,
   place,
@@ -3290,6 +3408,7 @@ function ReviewCard({
       </button>
       <h3>{r.title}</h3>
       <p className="review-text">{r.body}</p>
+      <ReviewContext review={r} />
       {r.media.length > 0 && (
         <div className="review-gallery">
           {r.media.map((mid) => (
@@ -3821,6 +3940,7 @@ function PlaceDetail({
               </div>
               <h4>{r.title}</h4>
               <p>{r.body}</p>
+              <ReviewContext review={r} />
               <div className="criteria-summary">
                 {Object.entries(r.ratings).map(([k, v]) => (
                   <span key={k}>
@@ -4129,6 +4249,9 @@ function ReviewForm({
   const [notApplicable, setNotApplicable] = useState<string[]>(
     review?.notApplicable || [],
   );
+  const [visitTime, setVisitTime] = useState(review?.visitTime || "");
+  const [crowdLevel, setCrowdLevel] = useState(review?.crowdLevel || "");
+  const [noiseLevel, setNoiseLevel] = useState(review?.noiseLevel || "");
   const criterionNames =
     review?.criteriaVersion === 1
       ? LEGACY_CRITERIA[p.category]
@@ -4195,6 +4318,9 @@ function ReviewForm({
           incentive: f.get("incentive") === "on",
           media,
           evidence,
+          visitTime,
+          crowdLevel,
+          noiseLevel,
         });
       }}
     >
@@ -4309,6 +4435,48 @@ function ReviewForm({
             >
               Not applicable
             </button>
+          </div>
+        ))}
+        <p className="form-help rating-progress" aria-live="polite">
+          {
+            criterionNames.filter(
+              (k) => ratings[k] || notApplicable.includes(k),
+            ).length
+          }{" "}
+          of {criterionNames.length} rated
+        </p>
+      </fieldset>
+      <fieldset className="visit-context-fieldset">
+        <legend>
+          What was it like? <span className="optional">Optional</span>
+        </legend>
+        <p className="form-help">
+          Helps others know what to expect, and shows the place when things
+          happen.
+        </p>
+        {(
+          [
+            ["When did you go?", VISIT_TIMES, visitTime, setVisitTime],
+            ["How busy was it?", CROWD_LEVELS, crowdLevel, setCrowdLevel],
+            ["How loud was it?", NOISE_LEVELS, noiseLevel, setNoiseLevel],
+          ] as [string, string[][], string, (v: string) => void][]
+        ).map(([question, options, value, set]) => (
+          <div className="context-row" key={question}>
+            <span>{question}</span>
+            <div className="chip-group" role="group" aria-label={question}>
+              {options.map(([key, name]) => (
+                <button
+                  type="button"
+                  key={key}
+                  className={"chip " + (value === key ? "selected" : "")}
+                  aria-pressed={value === key}
+                  data-form-change
+                  onClick={() => set(value === key ? "" : key)}
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
           </div>
         ))}
       </fieldset>
@@ -4621,6 +4789,7 @@ function OutingForm({
                 className="icon-button"
                 disabled={i === 0}
                 aria-label="Move stop up"
+                title="Move earlier"
                 data-form-change
                 onClick={() =>
                   setStops((s) => {
@@ -4637,6 +4806,7 @@ function OutingForm({
                 className="icon-button"
                 disabled={i === stops.length - 1}
                 aria-label="Move stop down"
+                title="Move later"
                 data-form-change
                 onClick={() =>
                   setStops((s) => {
@@ -4661,6 +4831,11 @@ function OutingForm({
           </li>
         ))}
       </ol>
+      {stops.length > 1 && (
+        <p className="form-help">
+          Use the up and down arrows beside a stop to change the order.
+        </p>
+      )}
       {!!stops.length && (
         <p className="itinerary-total">
           <span>

@@ -61,6 +61,9 @@ export const reviewSchema = z.object({
   incentive: z.boolean(),
   media: z.array(z.string().uuid()).max(4),
   evidence: z.string().uuid().optional(),
+  visitTime: z.enum(["", "morning", "afternoon", "evening", "late"]).default(""),
+  crowdLevel: z.enum(["", "quiet", "moderate", "busy"]).default(""),
+  noiseLevel: z.enum(["", "quiet", "lively", "loud"]).default(""),
 });
 export const postSchema = z.object({
   placeId: z.string().min(1),

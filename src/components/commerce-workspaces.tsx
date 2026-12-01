@@ -2027,6 +2027,23 @@ function ReportsWorkspace({ org }: { org: BusinessOrg }) {
               <span>cohort voucher redemptions</span>
             </div>
           </div>
+          <div className="notice from-dated">
+            <strong>From DATED this period</strong>
+            <p>
+              Customers opened your page {report.discovery.views}{" "}
+              {report.discovery.views === 1 ? "time" : "times"}, saved it{" "}
+              {report.discovery.saves}{" "}
+              {report.discovery.saves === 1 ? "time" : "times"}, asked for
+              directions {report.discovery.directions}{" "}
+              {report.discovery.directions === 1 ? "time" : "times"}, and
+              redeemed {report.vouchers.periodRedemptions}{" "}
+              {report.vouchers.periodRedemptions === 1 ? "voucher" : "vouchers"}
+              {report.advertising.clicks
+                ? `. Sponsored placements added ${report.advertising.clicks} ${report.advertising.clicks === 1 ? "click" : "clicks"}`
+                : ""}
+              . This is activity inside DATED, not confirmed visits or sales.
+            </p>
+          </div>
           <p className="muted">
             Previous equal period: {report.previous.sampleSize} independent
             reviewers ({date(report.previous.start)} to{" "}
@@ -2114,6 +2131,51 @@ function ReportsWorkspace({ org }: { org: BusinessOrg }) {
               </p>
             </section>
           </div>
+          <section className="workspace-section">
+            <h3>When visits happen</h3>
+            {report.visitContext?.shared ? (
+              <>
+                <p className="muted">
+                  {report.visitContext.shared} of {report.sampleSize} reviewers
+                  shared their time of visit. Scores and busy or loud counts
+                  appear once a time of day has at least{" "}
+                  {report.visitContext.minimum} reviews.
+                </p>
+                <table className="visit-context-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Time of visit</th>
+                      <th scope="col">Reviews</th>
+                      <th scope="col">Average score</th>
+                      <th scope="col">Said very busy</th>
+                      <th scope="col">Said loud</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {report.visitContext.byTime.map((slot) => (
+                      <tr key={slot.key}>
+                        <th scope="row">{slot.name}</th>
+                        <td>{slot.count}</td>
+                        <td>
+                          {slot.average === null
+                            ? "—"
+                            : slot.average.toFixed(1) + " / 5"}
+                        </td>
+                        <td>{slot.busy ?? "—"}</td>
+                        <td>{slot.loud ?? "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </>
+            ) : (
+              <p className="muted">
+                No reviewer has shared a time of visit in this period yet.
+                Customers can add it, with how busy and loud it was, when they
+                write a review.
+              </p>
+            )}
+          </section>
           <section className="workspace-section">
             <h3>Recurring feedback</h3>
             {report.themes.length ? (

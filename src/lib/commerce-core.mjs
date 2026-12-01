@@ -1,4 +1,5 @@
 import { randomUUID, randomBytes, createHash } from "node:crypto";
+import { summarizeVisitContext } from "./visit-context.mjs";
 
 const day = 86400000;
 const uid = () => randomUUID();
@@ -62,6 +63,9 @@ export function initializeCommerce(db) {
     ["not_applicable", "TEXT NOT NULL DEFAULT '[]'"],
     ["reward_opt_in", "INTEGER NOT NULL DEFAULT 0"],
     ["business_relationship", "INTEGER NOT NULL DEFAULT 0"],
+    ["visit_time", "TEXT NOT NULL DEFAULT ''"],
+    ["crowd_level", "TEXT NOT NULL DEFAULT ''"],
+    ["noise_level", "TEXT NOT NULL DEFAULT ''"],
   ]) {
     if (!columns.some((c) => c.name === name))
       db.exec(`ALTER TABLE reviews ADD COLUMN ${name} ${type}`);
@@ -1158,7 +1162,7 @@ export function createCommerce(db, options = {}) {
         "Choose a report period of at most one year.",
       );
       const recent = all(
-        "SELECT id,author_id,title,body,ratings,spending,spending_known,visit_date,created_at,criteria_version FROM reviews WHERE place_id=? AND visibility='public' AND hidden=0 AND demo=0 AND incentive=0 AND business_relationship=0 AND created_at>=? AND created_at<? ORDER BY visit_date DESC,created_at DESC",
+        "SELECT id,author_id,title,body,ratings,spending,spending_known,visit_date,created_at,criteria_version,visit_time,crowd_level,noise_level FROM reviews WHERE place_id=? AND visibility='public' AND hidden=0 AND demo=0 AND incentive=0 AND business_relationship=0 AND created_at>=? AND created_at<? ORDER BY visit_date DESC,created_at DESC",
         placeId,
         start,
         end,
@@ -1276,6 +1280,21 @@ export function createCommerce(db, options = {}) {
             ? spending.reduce((a, b) => a + b, 0) / spending.length
             : null,
         contextSuppressed: reviews.length < 5,
+        visitContext: summarizeVisitContext(
+          reviews.map((r) => {
+            const scores = Object.values(parse(r.ratings))
+              .map(Number)
+              .filter((v) => v >= 1 && v <= 5);
+            return {
+              visit_time: r.visit_time,
+              crowd_level: r.crowd_level,
+              noise_level: r.noise_level,
+              average: scores.length
+                ? scores.reduce((a, b) => a + b, 0) / scores.length
+                : NaN,
+            };
+          }),
+        ),
         discovery: {
           views: count("place_open", false),
           saves: count("save", false),

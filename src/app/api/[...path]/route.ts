@@ -713,6 +713,9 @@ async function handle(req: NextRequest, ctx: Context) {
           +input.rewardOptIn,
           reviewId,
         );
+        db.prepare(
+          "UPDATE reviews SET visit_time=?,crowd_level=?,noise_level=? WHERE id=?",
+        ).run(input.visitTime, input.crowdLevel, input.noiseLevel, reviewId);
         commerce.requestReward(user, reviewId);
         db.prepare("UPDATE reviews SET business_relationship=? WHERE id=?").run(+commerce.isBusinessReviewer(user.id,input.placeId),reviewId);
       });

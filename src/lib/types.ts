@@ -113,6 +113,10 @@ export type Review = {
   rewardOptIn?: boolean;
   rewardStatus?: string;
   spending: number | null;
+  /** Optional visit context; empty string when the reviewer did not share it. */
+  visitTime?: string;
+  crowdLevel?: string;
+  noiseLevel?: string;
   visibility: Visibility;
   incentive: boolean;
   businessRelationship?: boolean;
