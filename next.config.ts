@@ -4,6 +4,9 @@ const config: NextConfig = {
   distDir: process.env.DATED_BUILD_DIR || ".next",
   poweredByHeader: false,
   serverExternalPackages: ["sharp"],
+  experimental: {
+    agentUpgrade: "security",
+  },
   async headers() {
     return [
       {
