@@ -153,6 +153,23 @@ db.exec(
   "CREATE TABLE IF NOT EXISTS itinerary_designs(outing_id TEXT PRIMARY KEY REFERENCES outings(id) ON DELETE CASCADE,settings TEXT NOT NULL,token TEXT UNIQUE,published TEXT,updated_at INTEGER NOT NULL)",
 );
 initializeCommerce(db);
+db.exec(`
+  CREATE TABLE IF NOT EXISTS companions (
+    user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    nickname TEXT NOT NULL,
+    animate INTEGER NOT NULL DEFAULT 1,
+    adopted_at INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS companion_progress (
+    user_id TEXT NOT NULL REFERENCES companions(user_id) ON DELETE CASCADE,
+    kind TEXT NOT NULL CHECK(kind IN ('save','plan','memory')),
+    source TEXT NOT NULL,
+    day TEXT NOT NULL,
+    xp INTEGER NOT NULL CHECK(xp > 0),
+    PRIMARY KEY (user_id, kind, source),
+    UNIQUE (user_id, day, kind)
+  );
+`);
 export function rows(sql: string, ...params: (string | number | null)[]) {
   return db.prepare(sql).all(...params) as Row[];
 }

@@ -7,6 +7,7 @@ export default async function Page({
 }) {
   const { view } = await params;
   if (view === "premium") redirect("/planning");
+  if (view === "companion") redirect("/app");
   if (
     ![
       "explore",

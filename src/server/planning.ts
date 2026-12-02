@@ -3,7 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db, row, rows, transaction } from "./db";
 import { requireUser, fail, id } from "./auth";
-import { getPlaces, bootstrap } from "./read";
+import { getPlaces, bootstrap, placeById } from "./read";
+import { recordCompanionActivity } from "./companion";
 import {
   suggestItinerary,
   splitExpense,
@@ -122,6 +123,8 @@ export async function planningRequest(req: NextRequest, parts: string[]) {
       db.prepare(
         "INSERT INTO itinerary_designs(outing_id,settings,updated_at) VALUES(?,?,?)",
       ).run(outingId, JSON.stringify(settings), Date.now());
+      if (input.stops.some((stop) => placeById(stop.placeId)?.sample === false))
+        recordCompanionActivity(user.id, "plan", outingId);
     });
     return json({ id: outingId }, 201);
   }
@@ -233,6 +236,8 @@ export async function planningRequest(req: NextRequest, parts: string[]) {
         proposal.place_id,
         next,
       );
+      if (placeById(String(proposal.place_id))?.sample === false)
+        recordCompanionActivity(user.id, "plan", outingId);
     });
     return json({ ok: true });
   }

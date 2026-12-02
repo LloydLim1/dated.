@@ -47,6 +47,7 @@ import { CommerceError } from "@/lib/commerce-core.mjs";
 import { criteriaVersion } from "@/lib/review-criteria.mjs";
 import { planningRequest } from "@/server/planning";
 import { collectionSharingRequest } from "@/server/collection-sharing";
+import { exportCompanion, readCompanion, recordCompanionActivity } from "@/server/companion";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const json = (data: unknown, status = 200) =>
@@ -202,6 +203,30 @@ async function handle(req: NextRequest, ctx: Context) {
       );
     }
     const user = requireUser(req);
+    if (path === "companion") {
+      if (method === "GET") return json(readCompanion(user.id));
+      if (method === "POST") {
+        const { nickname } = z.object({ nickname: z.string().trim().min(1).max(24) }).strict().parse(await req.json());
+        db.prepare("INSERT INTO companions(user_id,nickname,adopted_at) VALUES(?,?,?) ON CONFLICT(user_id) DO NOTHING")
+          .run(user.id, nickname, Date.now());
+        return json(readCompanion(user.id));
+      }
+      if (method === "PATCH") {
+        const input = z.object({
+          nickname: z.string().trim().min(1).max(24).optional(),
+          animate: z.boolean().optional(),
+        }).strict().parse(await req.json());
+        const updated = db.prepare(`UPDATE companions SET
+          nickname=COALESCE(?,nickname),
+          animate=COALESCE(?,animate) WHERE user_id=?`).run(
+          input.nickname ?? null,
+          input.animate === undefined ? null : Number(input.animate),
+          user.id,
+        );
+        if (!updated.changes) fail(404, "Adopt Tala first.");
+        return json(readCompanion(user.id));
+      }
+    }
     if (method === "POST" && path === "catalog/refresh") {
       if (user.role !== "admin")
         fail(403, "Only an administrator can refresh the full directory.");
@@ -284,6 +309,8 @@ async function handle(req: NextRequest, ctx: Context) {
           );
         for (const media of removed)
           db.prepare("DELETE FROM media WHERE id=?").run(String(media.id));
+        if (!previous && placeById(input.placeId)?.sample === false)
+          recordCompanionActivity(user.id, "memory", "photo:" + input.placeId + ":" + input.visitDate);
       });
       for (const media of removed) {
         try {
@@ -404,6 +431,7 @@ async function handle(req: NextRequest, ctx: Context) {
         reports: rows("SELECT * FROM reports WHERE reporter_id=?", user.id),
         appeals: rows("SELECT * FROM appeals WHERE author_id=?", user.id),
         commerce: commerce.exportAccount(user),
+        companion: exportCompanion(user.id),
       });
     if (method === "DELETE" && path === "account") {
       const input = z
@@ -513,10 +541,13 @@ async function handle(req: NextRequest, ctx: Context) {
           "DELETE FROM collection_items WHERE collection_id=? AND place_id=?",
         ).run(collectionId, placeId);
       else {
-        db.prepare("INSERT INTO collection_items VALUES(?,?)").run(
-          collectionId,
-          placeId,
-        );
+        transaction(() => {
+          const alreadySaved = row(`SELECT 1 FROM collection_items i JOIN collections c
+            ON c.id=i.collection_id WHERE c.owner_id=? AND i.place_id=?`, user.id, placeId);
+          db.prepare("INSERT INTO collection_items VALUES(?,?)").run(collectionId, placeId);
+          if (!alreadySaved && placeById(placeId)?.sample === false)
+            recordCompanionActivity(user.id, "save", placeId);
+        });
         commerce.event(user, { placeId, kind: "save", session: user.id });
       }
       return json({ saved: !existing });
@@ -849,6 +880,8 @@ async function handle(req: NextRequest, ctx: Context) {
           db.prepare(
             "INSERT INTO invitations(id,outing_id,user_id) VALUES(?,?,?)",
           ).run(id(), outingId, invitee);
+        if (input.stops.some((placeId) => placeById(placeId)?.sample === false))
+          recordCompanionActivity(user.id, "plan", outingId);
       });
       return json({ id: outingId }, 201);
     }
@@ -864,16 +897,19 @@ async function handle(req: NextRequest, ctx: Context) {
         fail(404, "Only the host can update this outing.");
       if (Object.keys(body).length === 1 && "completed" in body) {
         const input = z.object({ completed: z.boolean() }).parse(body);
-        const outing = row("SELECT date FROM outings WHERE id=?", parts[1]);
+        const outing = row("SELECT date,completed FROM outings WHERE id=?", parts[1]);
         if (input.completed && String(outing?.date) > philippineDate())
           fail(
             400,
             "This outing is still in the future. Update its date before marking it visited.",
           );
-        db.prepare("UPDATE outings SET completed=? WHERE id=?").run(
-          +input.completed,
-          parts[1],
-        );
+        transaction(() => {
+          db.prepare("UPDATE outings SET completed=? WHERE id=?").run(+input.completed, parts[1]);
+          if (input.completed && !outing?.completed &&
+            rows("SELECT place_id FROM outing_stops WHERE outing_id=?", parts[1])
+              .some(({ place_id }) => placeById(String(place_id))?.sample === false))
+            recordCompanionActivity(user.id, "memory", "outing:" + parts[1]);
+        });
       } else {
         const input = outingSchema.parse(body);
         for (const p of input.stops)
@@ -900,6 +936,7 @@ async function handle(req: NextRequest, ctx: Context) {
           return String(invitee.id);
         });
         transaction(() => {
+          const previousStops = new Set(rows("SELECT place_id FROM outing_stops WHERE outing_id=?", parts[1]).map((stop) => String(stop.place_id)));
           db.prepare(
             "UPDATE outings SET title=?,date=?,visibility=?,notes=? WHERE id=?",
           ).run(
@@ -918,6 +955,8 @@ async function handle(req: NextRequest, ctx: Context) {
               p,
               i,
             );
+          if (input.stops.some((placeId) => !previousStops.has(placeId) && placeById(placeId)?.sample === false))
+            recordCompanionActivity(user.id, "plan", parts[1]);
           for (const invitee of invitees)
             if (
               !row(

@@ -151,6 +151,7 @@ export type Invitation = {
 };
 export type Bootstrap = {
   me: User | null;
+  companion?: CompanionSummary | null;
   places: Place[];
   feed: Review[];
   posts: PhotoPost[];
@@ -190,3 +191,4 @@ export const money = (n: number) =>
 export const average = (ratings: Record<string, number>) =>
   Object.values(ratings).reduce((s, n) => s + n, 0) /
   Math.max(1, Object.keys(ratings).length);
+import type { CompanionSummary } from "./companion";

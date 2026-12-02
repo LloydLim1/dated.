@@ -1,4 +1,5 @@
 import { db, rows, row, type Row } from "./db";
+import { readCompanion } from "./companion";
 import { canSee, publicUser } from "./auth";
 import { catalogStatus } from "@/lib/place-catalog.mjs";
 import { reviewSummary, criterionSummary } from "@/lib/review-credibility.mjs";
@@ -283,6 +284,7 @@ export function bootstrap(me: User | null) {
     : [];
   return {
     me,
+    companion: me ? readCompanion(me.id) : null,
     places: getPlaces(),
     feed: getFeed(me),
     posts: getPosts(me),

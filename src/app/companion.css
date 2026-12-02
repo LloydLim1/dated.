@@ -1,0 +1,531 @@
+.tala-float {
+  position: fixed;
+  right: max(17px, env(safe-area-inset-right));
+  --tala-gap: 12px;
+  --tala-top: calc(var(--tala-header, 82px) + var(--tala-gap));
+  top: var(--tala-top);
+  z-index: 19;
+  display: grid;
+  justify-items: end;
+  gap: 7px;
+  transition: top 260ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+.tala-float[data-map] {
+  --tala-gap: 54px;
+  right: max(59px, env(safe-area-inset-right));
+}
+
+.tala-launcher {
+  grid-row: 1;
+  position: relative;
+  isolation: isolate;
+  width: 118px;
+  height: 118px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.tala-launcher::before {
+  content: "";
+  position: absolute;
+  inset: 12% 3% 5%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse,
+    #fff6dbe6,
+    #f8efce8c 48%,
+    transparent 72%
+  );
+  pointer-events: none;
+}
+.tala-float[data-onboarding] .tala-launcher::before {
+  inset: 3% -7% -3%;
+}
+.tala-launcher-label {
+  position: absolute;
+  bottom: -2px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border: 1px solid #e7ca8a;
+  border-radius: 999px;
+  padding: 2px 9px;
+  color: #244333;
+  background: #fffae8;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.35;
+  box-shadow: 0 2px 7px #143d3026;
+}
+.tala-launcher:focus-visible {
+  outline: 2px solid #24684a;
+  outline-offset: 4px;
+}
+.tala-sprite {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.tala-gesture {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 5px 6px #163c3080);
+  transition: transform 200ms ease-out;
+}
+.tala-frame {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 115ms ease-in-out;
+}
+.tala-frame.current {
+  opacity: 1;
+}
+.tala-body,
+.tala-wing {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.tala-body {
+  object-fit: contain;
+}
+.tala-wing {
+  display: none;
+  background: var(--tala-art) center / contain no-repeat;
+}
+.tala-sprite-motion .tala-body {
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 39%,
+    73% 39%,
+    69% 53%,
+    65% 67%,
+    72% 83%,
+    100% 83%,
+    100% 100%,
+    0 100%,
+    0 83%,
+    25% 83%,
+    35% 67%,
+    30% 53%,
+    27% 39%,
+    0 39%
+  );
+}
+.tala-sprite-motion .tala-wing {
+  display: block;
+}
+.tala-wing-left {
+  clip-path: polygon(0 38%, 29% 38%, 32% 53%, 37% 67%, 27% 85%, 0 85%);
+  transform-origin: 34% 63%;
+}
+.tala-wing-right {
+  clip-path: polygon(100% 38%, 71% 38%, 67% 53%, 63% 67%, 70% 85%, 100% 85%);
+  transform-origin: 66% 63%;
+}
+.tala-sprite-motion .tala-frame[data-frame="fly"] .tala-body {
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 100%,
+    0 100%,
+    0 82%,
+    28% 82%,
+    42% 66%,
+    45% 52%,
+    28% 35%,
+    0 35%
+  );
+}
+.tala-frame[data-frame="fly"] .tala-wing-left {
+  clip-path: polygon(0 33%, 29% 33%, 47% 52%, 44% 67%, 29% 84%, 0 84%);
+  transform-origin: 41% 65%;
+}
+.tala-frame[data-frame="fly"] .tala-wing-right {
+  display: none;
+}
+.tala-sprite-motion .current .tala-wing {
+  animation: tala-flutter 145ms ease-in-out infinite alternate;
+}
+.tala-sprite-motion .current .tala-wing-right {
+  animation-direction: alternate-reverse;
+}
+.tala-sprite-motion[data-pose="fly"] .current .tala-wing,
+.tala-sprite-motion[data-pose="celebrate"] .current .tala-wing {
+  animation-duration: 95ms;
+}
+@keyframes tala-flutter {
+  from {
+    transform: scale(1.04, 1) skewY(-3deg);
+  }
+  to {
+    transform: scale(0.77, 0.93) skewY(7deg);
+  }
+}
+.tala-lantern {
+  position: absolute;
+  left: 20%;
+  top: 65%;
+  width: 62%;
+  height: 38%;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse,
+    #ffbe38bd 0%,
+    #ffa6246e 34%,
+    transparent 72%
+  );
+  opacity: 0.72;
+}
+.tala-sprite-motion .tala-lantern {
+  animation: tala-lantern 3.9s ease-in-out infinite;
+}
+.tala-float[data-behavior="listening"] .tala-lantern {
+  animation: none;
+  opacity: 0.65;
+}
+.tala-sprite[data-pose="celebrate"] .tala-lantern {
+  opacity: 1;
+}
+@keyframes tala-lantern {
+  0%,
+  100% {
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+.tala-lid {
+  position: absolute;
+  top: 34.4%;
+  width: 13.5%;
+  height: 14.4%;
+  border-radius: 53%;
+  background: linear-gradient(#d8dead, #c6d49c);
+  opacity: 0;
+  transform: scaleY(0.03);
+}
+.tala-lid::after {
+  content: "";
+  position: absolute;
+  inset: 41% 13% 25%;
+  border-bottom: 1.5px solid #263a27;
+  border-radius: 50%;
+}
+.tala-lid-left {
+  left: 34%;
+  transform-origin: 50% 5%;
+}
+.tala-lid-right {
+  left: 57.5%;
+  transform-origin: 50% 5%;
+}
+.tala-sprite-motion[data-blinking] .tala-lid {
+  animation: tala-blink 225ms ease-in-out;
+}
+@keyframes tala-blink {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scaleY(0.03);
+  }
+  22%,
+  60% {
+    opacity: 1;
+    transform: scaleY(1.15);
+  }
+}
+.tala-sprite-motion[data-arrival] {
+  animation:
+    tala-arrival 750ms cubic-bezier(0.18, 0.72, 0.24, 1),
+    tala-drift 6.4s 750ms ease-in-out infinite;
+}
+@keyframes tala-arrival {
+  from {
+    transform: translate(10%, -14%) rotate(9deg) scale(0.9);
+  }
+  to {
+    transform: translate(-2px, 0) rotate(-1deg);
+  }
+}
+.tala-float[data-behavior="attention"] .tala-gesture {
+  transform: translateY(-4px) rotate(-3deg);
+}
+.tala-sprite-motion {
+  animation: tala-drift 6.4s ease-in-out infinite;
+}
+.tala-sprite-motion[data-pose="hello"] .tala-gesture {
+  animation: tala-wave 900ms ease-in-out;
+}
+.tala-sprite-motion[data-pose="think"] .tala-gesture,
+.tala-sprite-motion[data-pose="review"] .tala-gesture {
+  animation: tala-tilt 1.45s ease-in-out;
+}
+.tala-sprite-motion[data-pose="celebrate"] .tala-gesture {
+  animation: tala-hop 850ms cubic-bezier(0.35, 0.05, 0.34, 1) 2;
+}
+.tala-sprite-motion[data-pose="fly"] .tala-gesture {
+  animation: tala-flight 500ms cubic-bezier(0.55, 0.02, 0.31, 1) both;
+}
+@keyframes tala-drift {
+  0%,
+  100% {
+    transform: translate(-2px, 0) rotate(-1deg);
+  }
+  26% {
+    transform: translate(-11px, -8px) rotate(-3deg);
+  }
+  56% {
+    transform: translate(-4px, -13px) rotate(2deg);
+  }
+  79% {
+    transform: translate(3px, -5px) rotate(2deg);
+  }
+}
+@keyframes tala-wave {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  26% {
+    transform: translateY(-5px) rotate(-7deg);
+  }
+  64% {
+    transform: translateY(-3px) rotate(5deg);
+  }
+}
+@keyframes tala-tilt {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  32%,
+  67% {
+    transform: translateY(-3px) rotate(-5deg);
+  }
+}
+@keyframes tala-hop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  18% {
+    transform: translateY(3px) scale(1.04, 0.96);
+  }
+  52% {
+    transform: translateY(-16px) scale(0.99, 1.03);
+  }
+}
+@keyframes tala-flight {
+  0%,
+  100% {
+    transform: translate(0);
+  }
+  55% {
+    transform: translate(-29px, -10px) rotate(-5deg) scale(1.03);
+  }
+}
+
+.tala-popover {
+  grid-row: 2;
+  width: min(325px, calc(100vw - 34px));
+  max-height: min(
+    540px,
+    calc(100dvh - var(--tala-top) - 148px - env(safe-area-inset-bottom))
+  );
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 13px;
+  border: 1px solid #d3e2d3;
+  border-radius: 18px;
+  background: #fbfdf6;
+  color: #204436;
+  box-shadow: 0 12px 36px #143d3029;
+}
+.tala-welcome {
+  animation: tala-bubble-in 240ms ease-out both;
+}
+.tala-welcome,
+.tala-tour {
+  border-color: #e9ca8a;
+}
+.tala-tour h2 {
+  margin: 0 0 7px;
+  font-size: 1.15rem;
+}
+.tala-tour .tala-tour-step {
+  color: #52694f;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.tala-popover .tala-primary {
+  background: #235440;
+  color: white;
+  justify-content: center;
+  margin-top: 10px;
+  font-weight: 700;
+}
+.tala-popover .tala-primary:hover {
+  background: #174633;
+}
+.tala-popover .tala-skip {
+  justify-content: center;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@keyframes tala-bubble-in {
+  from {
+    translate: 0 6px;
+  }
+  to {
+    translate: 0;
+  }
+}
+.tala-question {
+  display: flex;
+  gap: 4px;
+  margin: 8px 0;
+}
+.tala-question input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 10px;
+  font: inherit;
+  border: 1px solid #9bbca6;
+  border-radius: 9px;
+  background: #fff;
+}
+.tala-question button {
+  width: 44px !important;
+  flex: none;
+  justify-content: center;
+}
+.tala-question button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.tala-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.tala-popover-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.tala-popover-header h2 {
+  margin: 0;
+  font-size: 1.14rem;
+  overflow-wrap: anywhere;
+}
+.tala-popover p {
+  margin: 0 0 7px;
+  line-height: 1.4;
+}
+.tala-popover button,
+.tala-details summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 7px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.tala-popover button:hover,
+.tala-details summary:hover {
+  background: #e8f2e4;
+}
+.tala-popover .tala-dismiss {
+  width: 44px;
+  justify-content: center;
+  flex: none;
+}
+.tala-popover .tala-hide {
+  font-size: 0.83rem;
+  text-decoration: underline;
+}
+.tala-details[open] {
+  padding-bottom: 6px;
+}
+.tala-details p,
+.tala-details label {
+  font-size: 0.88rem;
+}
+.tala-details label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.tala-details input[name="nickname"] {
+  min-width: 0;
+  border: 1px solid #b5cdbb;
+  border-radius: 7px;
+  padding: 4px 7px;
+}
+.tala-details [role="alert"] {
+  color: #9e3326;
+}
+.tala-details summary::-webkit-details-marker {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .tala-float[data-map] {
+    --tala-gap: 68px;
+    right: max(44px, env(safe-area-inset-right));
+  }
+  .tala-float[data-map] .tala-popover {
+    max-width: calc(100vw - 60px);
+  }
+  .tala-launcher {
+    width: 94px;
+    height: 94px;
+  }
+}
+@media print {
+  .tala-float {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tala-sprite-motion,
+  .tala-sprite-motion *,
+  .tala-welcome {
+    animation: none !important;
+  }
+  .tala-frame,
+  .tala-float {
+    transition: none;
+  }
+}

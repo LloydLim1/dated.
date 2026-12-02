@@ -61,6 +61,8 @@ import DatedLogo from "./dated-logo";
 import StreetViewAction from "./street-view-action";
 import PlanningStudio from "./planning-studio";
 import HeroCarousel from "./hero-carousel";
+import { FloatingTala } from "./companion";
+import type { CompanionSummary } from "@/lib/companion";
 import {
   WalletWorkspace,
   BusinessWorkspace,
@@ -229,6 +231,9 @@ function distance(
     )
   );
 }
+function companionCelebrationTime() {
+  return Date.now();
+}
 const Avatar = ({ user, small = false }: { user: User; small?: boolean }) => (
   <span
     className={
@@ -247,14 +252,30 @@ export default function DatedApp({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [view, setView] = useState(initialView);
+  const [companionCelebration, setCompanionCelebration] = useState(0);
+  const [floatingTala, setFloatingTala] = useState(true);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [shellReady, setShellReady] = useState(false);
   useEffect(() => {
-    if (localStorage.getItem("dated-sidebar") === "collapsed")
-      setSidebarCollapsed(true);
-    const frame = requestAnimationFrame(() => setShellReady(true));
+    const frame = requestAnimationFrame(() => {
+      try {
+        setSidebarCollapsed(localStorage.getItem("dated-sidebar") === "collapsed");
+        setFloatingTala(localStorage.getItem("dated-tala-guide") !== "disabled");
+      } catch {
+        // The controls still work when this browser disables storage.
+      }
+      setShellReady(true);
+    });
     return () => cancelAnimationFrame(frame);
   }, []);
+  const toggleFloatingTala = (enabled: boolean) => {
+    setFloatingTala(enabled);
+    try {
+      localStorage.setItem("dated-tala-guide", enabled ? "enabled" : "disabled");
+    } catch {
+      // Keep the preference for the current page.
+    }
+  };
   const toggleSidebar = () =>
     setSidebarCollapsed((current) => {
       localStorage.setItem("dated-sidebar", current ? "open" : "collapsed");
@@ -337,12 +358,14 @@ export default function DatedApp({
       setData(d);
       placesRef.current = d.places;
       setError("");
+      return d;
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setLoading(false);
     }
   }, []);
+  const refreshApp = useCallback(async () => { await refresh(); }, [refresh]);
   useEffect(() => {
     let active = true;
     api<Bootstrap>("bootstrap")
@@ -406,6 +429,25 @@ export default function DatedApp({
     const timer = setTimeout(() => setToast(""), 4200);
     return () => clearTimeout(timer);
   }, [toast]);
+  useEffect(() => {
+    const userId = data.me?.id;
+    const today = data.companion?.today;
+    if (!userId || !today) return;
+    let active = true;
+    const updateDay = () => {
+      if (document.hidden || today === philippineDate()) return;
+      void api<CompanionSummary | null>("companion").then((companion) => {
+        if (active) setData((current) => current.me?.id === userId ? { ...current, companion } : current);
+      }).catch(() => {});
+    };
+    const timer = window.setInterval(updateDay, 30000);
+    document.addEventListener("visibilitychange", updateDay);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", updateDay);
+    };
+  }, [data.me?.id, data.companion?.today]);
   const go = (next: string) => {
     setView(next);
     setPlace(null);
@@ -442,8 +484,11 @@ export default function DatedApp({
     setModalError("");
     try {
       await api(path, body, method);
-      await refresh();
-      setToast(message);
+      const updated = await refresh();
+      const gained = updated?.companion && data.companion && updated.me?.id === data.me?.id
+        ? updated.companion.xp - data.companion.xp : 0;
+      if (gained > 0) setCompanionCelebration(companionCelebrationTime());
+      setToast(gained > 0 ? `${message} +${gained} companion XP.` : message);
       return true;
     } catch (e) {
       const message = (e as Error).message;
@@ -844,6 +889,12 @@ export default function DatedApp({
             <span className="nav-label">{n.name}</span>
           </button>
         ))}
+        {!floatingTala && (
+          <button className="nav-item" onClick={() => toggleFloatingTala(true)}
+            aria-label="Show Tala" title={sidebarCollapsed ? "Show Tala" : undefined}>
+            <Sparkles size={19} /><span className="nav-label">Show Tala</span>
+          </button>
+        )}
         {data.me && (
           <div className="sidebar-bottom">
             <button
@@ -1728,7 +1779,7 @@ export default function DatedApp({
                       me={data.me}
                       initialOuting={premiumOuting}
                       onPlan={() => writeOuting()}
-                      onRefresh={refresh}
+                      onRefresh={refreshApp}
                     />
                   )}
                   {view === "wallet" &&
@@ -1747,7 +1798,7 @@ export default function DatedApp({
                       <BusinessWorkspace
                         places={data.places}
                         me={data.me}
-                        onChange={refresh}
+                        onChange={refreshApp}
                       />
                     ) : (
                       <AccountGate
@@ -2308,6 +2359,36 @@ export default function DatedApp({
           <span>More</span>
         </button>
       </nav>
+      {floatingTala && shellReady && !loading && !modal && !place && ["home", "explore", "map", "saved", "outings", "community", "profile", "planning", "wallet"].includes(view) && (
+        <FloatingTala key={data.me?.id ?? "guest"} pet={data.companion} signedIn={!!data.me}
+          view={view} earned={companionCelebration}
+          onNavigate={(destination) => {
+            switch (destination.type) {
+              case "explore": {
+                clearFilters();
+                go("explore");
+                const params = new URLSearchParams({ search: "1" });
+                if (destination.category) { setCategory(destination.category); params.set("category", destination.category); }
+                if (destination.city) { setCity(destination.city); params.set("city", destination.city); }
+                if (destination.query) { setQuery(destination.query); params.set("q", destination.query); }
+                if (params.size > 1) history.replaceState(history.state, "", "/explore?" + params);
+                break;
+              }
+              case "outing": writeOuting(); break;
+              case "photo": startPost(); break;
+              case "journal": if (requireAccount(undefined, "profile")) go("profile"); break;
+              default: go(destination.type);
+            }
+          }}
+          onSignIn={() => requireAccount()}
+          onSave={async (input) => {
+            const account = data.me?.id;
+            const companion = await api<CompanionSummary>("companion", input, data.companion ? "PATCH" : "POST");
+            setData((current) => current.me?.id === account ? { ...current, companion } : current);
+          }}
+          onHide={() => toggleFloatingTala(false)}
+        />
+      )}
       {toast && (
         <div className="toast" role="status">
           <CheckCircle2 size={19} />
@@ -2423,6 +2504,9 @@ export default function DatedApp({
                   <ChevronRight size={17} />
                 </button>
               ))}
+              {!floatingTala && <button onClick={() => { toggleFloatingTala(true); setModal(null); }}>
+                <Sparkles size={21} /><span>Show Tala</span>
+              </button>}
             </nav>
           )}
           {modal.type === "review" && (
@@ -2957,7 +3041,7 @@ export default function DatedApp({
           )}
           {modal.type === "privacy" && <TrustContent />}
           {modal.type === "terms" && <TermsContent />}
-          {modal.type === "moderation" && <Moderation onChanged={refresh} />}
+          {modal.type === "moderation" && <Moderation onChanged={refreshApp} />}
         </Modal>
       )}
     </div>
